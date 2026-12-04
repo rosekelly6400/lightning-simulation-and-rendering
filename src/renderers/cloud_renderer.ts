@@ -475,6 +475,8 @@ export class cloudRenderer extends renderer.Renderer {
         for (const bolt of this.stage.lightningBolts)
             bolt.afterSubmit();
 
+        if (this.usesLightGrid) this.lightGrid_precomputation.onFrame(0.0, this.lightningList);
+
         // Land Pass
         const landEncoder = renderer.device.createCommandEncoder();
         const landCanvasTextureView = renderer.context.getCurrentTexture().createView();

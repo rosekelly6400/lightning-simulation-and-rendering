@@ -127,7 +127,7 @@ export abstract class Renderer {
         // added this for sound me thinks rebecca? 
         this.dt = deltaTime;
         this.camera.onFrame(deltaTime);
-        if (this.usesLightGrid) this.lightGrid_precomputation.onFrame(time);
+        
         
 
         this.draw();

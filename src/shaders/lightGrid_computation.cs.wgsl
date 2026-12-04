@@ -18,9 +18,35 @@ struct LightningBoltPoints {
     points: array<vec4f>,
 };
 
+struct BoltOffset {
+    pointOffset: u32,
+    pointCount: u32,
+    timingIndex: u32,
+    padding: u32,
+};
+
+struct BoltTiming {
+    appearAt: f32,
+    duration: f32,
+    maximumDepth: f32,
+    ready: f32,
+};
+
+struct LightningPlayback {
+    time: f32,
+    disappearAfter: f32,
+    stayVisible: f32,
+    padding: f32,
+};
+
+
 @group(${bindGroup_uniforms}) @binding(0) var<storage, read_write> lightGridTextureSet: LightTextureSet;
 @group(${bindGroup_uniforms}) @binding(1) var<uniform> time: f32;
 @group(${bindGroup_uniforms}) @binding(2) var<storage, read> cloudTextureSet: CloudTextureSet;
+@group(${bindGroup_uniforms}) @binding(3) var<storage, read> lightningBoltList: array<BoltOffset>;
+@group(${bindGroup_uniforms}) @binding(4) var<storage, read> lightningTiming: array<BoltTiming>;
+@group(${bindGroup_uniforms}) @binding(5) var<uniform> lightningPlayback: LightningPlayback;
+@group(${bindGroup_uniforms}) @binding(6) var<storage, read> lightningPositions: array<vec4f>;
 
 
 fn convertVec3ToCloudTexIndex(pos: vec3f) -> i32 {
@@ -30,7 +56,7 @@ fn convertVec3ToCloudTexIndex(pos: vec3f) -> i32 {
 fn trilinearInterpolatePosToTexture(pos: vec3f) -> f32 {
   var halfRow = 0.5*f32(cloudTextureSet.rowSize);
   var halfRowY = 0.5*f32(cloudTextureSet.rowSizeY);
-  var factoredPos = pos*28.0;
+  var factoredPos = pos*34.0;
   var flooredPos = vec3(floor(factoredPos.x+halfRow), floor(factoredPos.y+halfRowY), floor(factoredPos.z+halfRow));
 
   // Prevent Tiling
@@ -72,8 +98,9 @@ fn trilinearInterpolatePosToTexture(pos: vec3f) -> f32 {
 fn isInsideCloud(currPos: vec3f) -> f32 {
     let index = convertVec3ToCloudTexIndex(currPos);
     let noiseVal = trilinearInterpolatePosToTexture(currPos);
-    let maxY = 1.0;
-    let maxX = 100.0;
+    //let noiseVal = cloudTextureSet.cloudTexture[convertVec3ToCloudTexIndexOriginal(currPos)];
+    let maxY = 1.3;
+    let maxX = 9.0;
     let noiseLimitAugmentY = 0.4 * (abs(currPos.y)/maxY)*(abs(currPos.y)/maxY);
     let noiseLimitAugmentX = 0.3 * (abs(currPos.x)/maxX)*(abs(currPos.x)/maxX);
     let noiseLimitAugmentZ = 0.3 * (abs(currPos.z)/maxX)*(abs(currPos.z)/maxX);
@@ -109,7 +136,8 @@ fn main(@builtin(global_invocation_id) globalIdx: vec3u) {
     var halfRow = 0.5*f32(lightGridTextureSet.rowSize);
     var halfRowY = 0.5*f32(lightGridTextureSet.rowSizeY);
     var possibleNegativePos = vec3(position.x - halfRow, position.y - halfRowY, position.z - halfRow);
-    var unfactoredPos = possibleNegativePos / 14.0;
+    // divisor below needs to match pos* value!
+    var unfactoredPos = possibleNegativePos / 34.0;
 
 
     // BELOW VARS NEED TO MATCH  VOLUMETRIC EXACTLY
@@ -118,18 +146,18 @@ fn main(@builtin(global_invocation_id) globalIdx: vec3u) {
     lightningPointsArray[0] = vec3(0.0,5.0,0.0);
     lightningPointsArray[1] = vec3(0.0,-5.0,0.0);
 
-    var outside_cloud_stepFactor = 0.1;
-    var inside_cloud_stepFactor = 0.04;
+    var outside_cloud_stepFactor = 0.04;
+    var inside_cloud_stepFactor = 0.02;
 
     let lightPos = vec3(0.0,25.0,0.0);
 
     var occlusionFactor = 1.0;  // along primary ray
     var accumulatedDensity = 0.0; //used to early terminate ray at max density
-    var dx = 3.9; // cloud density (uniform across cloud for now)
+    var dx = 4.9; // cloud density (uniform across cloud for now)
     var lg = inside_cloud_stepFactor;  // length of both primary and shadow ray step
 
     var currMarchPos_ShadowRay = unfactoredPos;
-    let shadowRayDir = normalize(lightPos - currMarchPos_ShadowRay);
+    var shadowRayDir = normalize(lightPos - currMarchPos_ShadowRay);
     var txss = 0.00001; // measure occlusion along shadow ray, make very small value to avoid dividing by 0.0
     // for multi scattering, create shadow rays starting at N different points
     for(var j = 0; j < 17; j++) {
@@ -139,6 +167,83 @@ fn main(@builtin(global_invocation_id) globalIdx: vec3u) {
       }
       currMarchPos_ShadowRay += shadowRayDir*inside_cloud_stepFactor;
     }
+
+    // let lightingPointsArraySize: u32 = 7;
+    // // iterate through lightning (now the list of lighting bolts) point lights and add to cloud
+    // for (var boltIndex: u32 = 0; boltIndex < arrayLength(&lightningBoltList); boltIndex++) {
+    //   // bolt is the record that will store the offsets for the other buffers we utilize
+    //   let bolt = lightningBoltList[boltIndex];
+    //   // don't have enough points to sample for the bolt
+    //   if (bolt.pointCount < 2) {
+    //     continue;
+    //   }
+
+    //   let timing = lightningTiming[bolt.timingIndex];
+    //   let elapsed = lightningPlayback.time - timing.appearAt;
+    //   // checks for valid timing and if the bolt should not be visible anymore (this is the last if statment)
+    //   if (timing.ready == 0.0 || elapsed < 0.0 ||
+    //       (lightningPlayback.stayVisible == 0.0 && elapsed >= timing.duration + lightningPlayback.disappearAfter)) {
+    //     continue;
+    //   }
+    //   var lightBrightness = 0.5;
+    //   if (lightningPlayback.stayVisible == 0.0 && lightningPlayback.disappearAfter > 0.0) {
+    //     let timeLeft = timing.duration + lightningPlayback.disappearAfter - elapsed;
+    //     lightBrightness = clamp(timeLeft / lightningPlayback.disappearAfter, 0.0, 1.0);
+    //   }
+
+    //   // getting the "percentage" of how much the bolt should be revealed
+    //   var progress = 1.0;
+    //   if (timing.duration > 0.0) {
+    //     progress = min(1.0, elapsed / timing.duration);
+    //   }
+    //   // getting the depth of our lightning "tree" based on the ratio of how much should be revealed
+    //   let revealDepth = u32(floor(timing.maximumDepth * progress + 0.000001));
+    //   // shouldn't show anything at the beggining
+    //   if (revealDepth == 0) {
+    //     continue;
+    //   }
+
+    //   // getting the last revealed point. we check not just revealDepth because that grows overtime and can be more than the total number of points
+    //   let tip = min(revealDepth, bolt.pointCount - 1);
+    //   // in case the number of samples is greater than what our bolt current has, we will just sample all points along the bolt
+    //   let sampleCount = min(lightingPointsArraySize, tip + 1);
+    //   // get the samples we will actually need
+    //   for (var sampleIndex: u32 = 0; sampleIndex < sampleCount; sampleIndex++) {
+    //     let localIndex = sampleIndex * tip / max(1, sampleCount - 1);
+    //     let pointIndex = bolt.pointOffset + localIndex;
+    //     let currLightningNodePos = lightningPositions[pointIndex].xyz;
+
+    //     currMarchPos_ShadowRay = unfactoredPos;
+    //     shadowRayDir = normalize(currLightningNodePos - unfactoredPos);
+    //     //txss = 0.0; // measure occlusion along shadow ray
+    //     //dv = dot(rayDir, shadowRayDir); // dot between primary and shadow ray vectors
+    //     // This is what will be stored in lighting grid
+    //     var gridIndex = convertVec3ToCloudTexIndex(unfactoredPos);
+    //     //currPosSSContribution = trilinearInterpolatePosToLightTexture(unfactoredPos, 0);
+
+
+    //     //SINGLE SCATTERING NAIVE BELOW
+    //     for(var j = 0; j < 10; j++) {
+    //       var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
+    //       if (shadowRayCloudSample > 0.0) {
+    //         // UNCOMMENT TO GET BACK LIGHTNING
+    //         //txss += dx *lg;
+    //       }
+    //       currMarchPos_ShadowRay += shadowRayDir*inside_cloud_stepFactor;
+    //     }
+
+    //     // dp = 10.0 / txss;
+    //     // L = 0.0795774 * dp * pow(0.5 + 0.5 * dv, dp); // 1/4pi * dp
+    //     // s = 1.0;
+    //     // lb = exp(-1.0*txss);
+    //     // ixss = L + lb;
+
+
+    //     // add to total color 
+    //     // just playing around with other colors. get rid of the last one if u want it just white
+    //     //accumulatedCloudColor += occlusionFactor*css*ixss*(1.0-exp(-1.0 * dx *lg))*0.05*lightBrightness *vec3f(1.0, 0.8, 1.0);
+    //   }
+    // }
 
 
     lightGridTextureSet.cloudTexture[cloudTexElementIdx] = txss;

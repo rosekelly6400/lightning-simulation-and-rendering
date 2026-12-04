@@ -252,7 +252,7 @@ fn random1(p : f32) -> f32 {
 fn convertVec3ToCloudTexIndexOriginal(pos: vec3f) -> i32 {
   var halfRow = 0.5*f32(cloudTextureSet.rowSize);
   var halfRowY = 0.5*f32(cloudTextureSet.rowSizeY);
-  var factoredPos = pos*28.0;
+  var factoredPos = pos*34.0;
   return i32(floor(factoredPos.x+halfRow) + floor(factoredPos.y+halfRowY)*f32(cloudTextureSet.rowSize) + floor(factoredPos.z+halfRow)*f32(cloudTextureSet.rowSize*cloudTextureSet.rowSizeY));
 }
 
@@ -263,7 +263,7 @@ fn convertVec3ToCloudTexIndex(pos: vec3f) -> i32 {
 fn trilinearInterpolatePosToTexture(pos: vec3f) -> f32 {
   var halfRow = 0.5*f32(cloudTextureSet.rowSize);
   var halfRowY = 0.5*f32(cloudTextureSet.rowSizeY);
-  var factoredPos = pos*28.0;
+  var factoredPos = pos*34.0;
   var flooredPos = vec3(floor(factoredPos.x+halfRow), floor(factoredPos.y+halfRowY), floor(factoredPos.z+halfRow));
 
   // Prevent Tiling
@@ -302,10 +302,26 @@ fn trilinearInterpolatePosToTexture(pos: vec3f) -> f32 {
   return final_interp;
 }
 
+fn getLightPosDebug(pos: vec3f, index: i32) -> f32 {
+  var halfRow = 0.5*f32(lightGridTextureSet.rowSize);
+  var halfRowY = 0.5*f32(lightGridTextureSet.rowSizeY);
+  var factoredPos = pos*34.0;
+  var flooredPos = vec3(floor(factoredPos.x+halfRow), floor(factoredPos.y+halfRowY), floor(factoredPos.z+halfRow));
+
+  // Prevent Tiling
+  if(flooredPos.x > f32(lightGridTextureSet.rowSize) || flooredPos.y > f32(lightGridTextureSet.rowSizeY) || flooredPos.z > f32(lightGridTextureSet.rowSize) ||
+  flooredPos.x < 0.0 || flooredPos.y < 0.0 || flooredPos.z < 0.0) {
+    return 0.0;
+  }
+
+  var corner_000 = convertVec3ToCloudTexIndex(vec3(flooredPos.x, flooredPos.y, flooredPos.z));
+  return lightGridTextureSet.cloudTexture[corner_000];
+}
+
 fn trilinearInterpolatePosToLightTexture(pos: vec3f, index: i32) -> f32 {
   var halfRow = 0.5*f32(lightGridTextureSet.rowSize);
   var halfRowY = 0.5*f32(lightGridTextureSet.rowSizeY);
-  var factoredPos = pos*28.0;
+  var factoredPos = pos*34.0;
   var flooredPos = vec3(floor(factoredPos.x+halfRow), floor(factoredPos.y+halfRowY), floor(factoredPos.z+halfRow));
 
   // Prevent Tiling
@@ -517,7 +533,7 @@ fn main(in: FragInput) -> Output {
   var capturedBoltForeground = false;
   var boltForegroundColor = vec3f(0.0);
   var boltForegroundDensity = 0.0;
-  var dx = 0.9; // cloud density (uniform across cloud for now)
+  var dx = 2.9; // cloud density (uniform across cloud for now)
   var lg = inside_cloud_stepFactor;  // length of both primary and shadow ray step
 
   var css = vec3(0.9, 0.9, 0.9); // cloud base color
@@ -576,16 +592,19 @@ fn main(in: FragInput) -> Output {
       // txss = txms;
 
       //SINGLE SCATTERING NAIVE BELOW
-      for(var j = 0; j < 10; j++) {
-        var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
-        if (shadowRayCloudSample > 0.0) {
-          txss += dx *lg;
-        }
-        currMarchPos_ShadowRay += shadowRayDir*stepFactor;
-      }
+      // for(var j = 0; j < 10; j++) {
+      //   var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
+      //   if (shadowRayCloudSample > 0.0) {
+      //     txss += dx *lg;
+      //   }
+      //   currMarchPos_ShadowRay += shadowRayDir*stepFactor;
+      // }
 
       // SINGLE SCATTERING USING GRID
-      //txss = currPosSSContribution;
+      txss = currPosSSContribution;
+      // DEBUG VIEW
+      //txss = getLightPosDebug(currMarchPos, 0);
+      //return Output(vec4f(vec3f(txss*1.0), 1.0), vec4f(vec3f(0.0), 1.0));
       
       var dp = 10.0 / txss;
       var L = 0.0795774 * dp * pow(0.5 + 0.5 * dv, dp); // 1/4pi * dp
@@ -682,9 +701,9 @@ fn main(in: FragInput) -> Output {
       // early ray termination if max density reached
       // COMMENT OUT BELOW TO REMOVE EARLY RAY TERMINATION
       accumulatedDensity += dx *lg;
-      if(accumulatedDensity > 7.0) {
-        break;
-      }
+      // if(accumulatedDensity > 7.0) {
+      //   break;
+      // }
     }
 
     currMarchPos += rayDir*stepFactor;
@@ -692,12 +711,12 @@ fn main(in: FragInput) -> Output {
   }
 
   // occlude sky behind cloud instead of just adding to it
-  let cloudOcclusionToSky = (1.0 - (accumulatedDensity/3.0));
+  let cloudOcclusionToSky = (1.0 - (accumulatedDensity/7.0));
   var background = finalSkyColor;
   if (landPos.a > 0.0) {
     background = landColor;
   }
-  finalSkyColor = cloudOcclusionToSky * background + accumulatedCloudColor;
+  finalSkyColor =  background + accumulatedCloudColor;
   var bloomSource = vec3f(0.0);
   if (boltInFront) {
     let foreground = select(accumulatedCloudColor, boltForegroundColor, capturedBoltForeground);
