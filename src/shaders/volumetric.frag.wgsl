@@ -25,7 +25,22 @@ struct LightTextureSet {
     numElements: u32,
     rowSize: u32,
     rowSizeY: u32,
-    cloudTexture: array<f32>
+    cloudTexture: array<f32, 340*340*70>,
+    lightningTexture1: array<f32, 340*340*70>,
+    lightningTexture2: array<f32, 340*340*70>,
+    lightningTexture3: array<f32, 340*340*70>,
+    lightningTexture4: array<f32, 340*340*70>,
+    lightningTexture5: array<f32, 340*340*70>,
+    lightningTexture6: array<f32, 340*340*70>,
+    lightningTexture7: array<f32, 340*340*70>,
+    lightningTexture8: array<f32, 340*340*70>,
+    lightningTexture9: array<f32, 340*340*70>,
+    lightningTexture10: array<f32, 340*340*70>,
+    lightningTexture11: array<f32, 340*340*70>,
+    lightningTexture12: array<f32, 340*340*70>,
+    lightningTexture13: array<f32, 340*340*70>,
+    lightningTexture14: array<f32, 340*340*70>,
+    lightningTexture15: array<f32, 340*340*70>,
 }
 
 struct BoltOffset {
@@ -318,7 +333,7 @@ fn getLightPosDebug(pos: vec3f, index: i32) -> f32 {
   return lightGridTextureSet.cloudTexture[corner_000];
 }
 
-fn trilinearInterpolatePosToLightTexture(pos: vec3f, index: i32) -> f32 {
+fn trilinearInterpolatePosToLightTexture(pos: vec3f, lightText: ptr<storage, array<f32, 340*340*70>, read>) -> f32 {
   var halfRow = 0.5*f32(lightGridTextureSet.rowSize);
   var halfRowY = 0.5*f32(lightGridTextureSet.rowSizeY);
   var factoredPos = pos*34.0;
@@ -343,11 +358,11 @@ fn trilinearInterpolatePosToLightTexture(pos: vec3f, index: i32) -> f32 {
   var corner_111 = convertVec3ToCloudTexIndex(vec3(flooredPos.x+1, flooredPos.y+1, flooredPos.z+1));
 
   var x_lerp = factoredPos.x- floor(factoredPos.x);
-  var interp_100 = mix(lightGridTextureSet.cloudTexture[corner_000], lightGridTextureSet.cloudTexture[corner_100], x_lerp);
-  var interp_101 = mix(lightGridTextureSet.cloudTexture[corner_001], lightGridTextureSet.cloudTexture[corner_101], x_lerp);
+  var interp_100 = mix((*lightText)[corner_000], (*lightText)[corner_100], x_lerp);
+  var interp_101 = mix((*lightText)[corner_001], (*lightText)[corner_101], x_lerp);
 
-  var interp_110 = mix(lightGridTextureSet.cloudTexture[corner_010], lightGridTextureSet.cloudTexture[corner_110], x_lerp);
-  var interp_111 = mix(lightGridTextureSet.cloudTexture[corner_011], lightGridTextureSet.cloudTexture[corner_111], x_lerp);
+  var interp_110 = mix((*lightText)[corner_010], (*lightText)[corner_110], x_lerp);
+  var interp_111 = mix((*lightText)[corner_011], (*lightText)[corner_111], x_lerp);
 
   var y_lerp = factoredPos.y- floor(factoredPos.y);
   var interp_020 = mix(interp_100, interp_110, y_lerp);
@@ -574,7 +589,7 @@ fn main(in: FragInput) -> Output {
       var dv = dot(rayDir, shadowRayDir); // dot between primary and shadow ray vectors
       // This is what will be stored in lighting grid
       var gridIndex = convertVec3ToCloudTexIndex(currMarchPos);
-      var currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, 0);
+      
       
       // MULTI SCATTERING USING PRECOMPUTED GRID
       // let n = 3; // number of points to sample for multi scattering
@@ -601,6 +616,7 @@ fn main(in: FragInput) -> Output {
       // }
 
       // SINGLE SCATTERING USING GRID
+      var currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.cloudTexture);
       txss = currPosSSContribution;
       // DEBUG VIEW
       //txss = getLightPosDebug(currMarchPos, 0);
@@ -665,20 +681,78 @@ fn main(in: FragInput) -> Output {
 
           currMarchPos_ShadowRay = currMarchPos;
           shadowRayDir = normalize(currLightningNodePos - currMarchPos);
-          txss = 0.0; // measure occlusion along shadow ray
+          txss = 0.00001; // measure occlusion along shadow ray
           dv = dot(rayDir, shadowRayDir); // dot between primary and shadow ray vectors
           // This is what will be stored in lighting grid
           gridIndex = convertVec3ToCloudTexIndex(currMarchPos);
-          currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, 0);
 
 
           //SINGLE SCATTERING NAIVE BELOW
-          for(var j = 0; j < 10; j++) {
-            var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
-            if (shadowRayCloudSample > 0.0) {
-              txss += dx *lg;
+          // for(var j = 0; j < 10; j++) {
+          //   var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
+          //   if (shadowRayCloudSample > 0.0) {
+          //     txss += dx *lg;
+          //   }
+          //   currMarchPos_ShadowRay += shadowRayDir*stepFactor;
+          // }
+
+          // Precalculated lightning grid lighting
+          let lightningGridIndex = boltIndex*sampleCount + sampleIndex;
+          if(lightningGridIndex == 0) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture1);
+          }
+          else if(lightningGridIndex == 1) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture2);
+          }
+          else if(lightningGridIndex == 2) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture3);
+          }
+          else if(lightningGridIndex == 3) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture4);
+          }
+          else if(lightningGridIndex == 4) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture5);
+          }
+          else if(lightningGridIndex == 5) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture6);
+          }
+          else if(lightningGridIndex == 6) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture7);
+          }
+          else if(lightningGridIndex == 7) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture8);
+          }
+          else if(lightningGridIndex == 8) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture9);
+          }
+          else if(lightningGridIndex == 9) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture10);
+          }
+          else if(lightningGridIndex == 10) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture11);
+          }
+          else if(lightningGridIndex == 11) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture12);
+          }
+          else if(lightningGridIndex == 12) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture13);
+          }
+          else if(lightningGridIndex == 13) {
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture14);
+          }
+          else if(lightningGridIndex == 14){
+            currPosSSContribution = trilinearInterpolatePosToLightTexture(currMarchPos, &lightGridTextureSet.lightningTexture15);
+          }
+          txss = currPosSSContribution;
+
+          if(lightningGridIndex > 14) {
+            for(var j = 0; j < 10; j++) {
+              var shadowRayCloudSample = isInsideCloud(currMarchPos_ShadowRay);
+              if (shadowRayCloudSample > 0.0) {
+                txss += dx *lg;
+              }
+              currMarchPos_ShadowRay += shadowRayDir*stepFactor;
             }
-            currMarchPos_ShadowRay += shadowRayDir*stepFactor;
           }
 
           dp = 10.0 / txss;
