@@ -1,7 +1,4 @@
-struct VertexOutput {
-            @builtin(position) position: vec4f,
-            @location(0) cell: vec2f,
-};
+// referenced code from https://github.com/GoogleChromeLabs/your-first-webgpu-app-codelab/blob/main/03-grid-of-squares.html
 
 struct Uniforms
 {
@@ -21,44 +18,41 @@ struct Source {
 @group(0) @binding(1) var<storage, read> pressures: array<vec4f>;
 @group(0) @binding(2) var<storage, read> solid: array<vec2f>;
 
+
+struct VertexOutput {
+    @builtin(position) position: vec4f,
+    @location(0) @interpolate(flat) cell: vec2u,
+};
+
 @vertex
 fn vertexMain(@location(0) position: vec2f,
-            @builtin(instance_index) instance: u32) -> VertexOutput {
-    let i = f32(instance);
-    let cell = vec2f(i % uniforms.grid.x, floor(i / uniforms.grid.x));
+              @builtin(instance_index) instance: u32) -> VertexOutput {
+    let gx = u32(uniforms.grid.x);
+    let cell = vec2u(instance % gx, instance / gx);
 
-    let cellOffset = cell / uniforms.grid * 2;
-    let gridPos = (position+1) / uniforms.grid - 1 + cellOffset;
+    // corner = integer cell + 0 or 1, so a shared edge is bit-identical in both neighbors
+    let corner = vec2f(cell) + (position + 1.0) * 0.5;
 
     var output: VertexOutput;
-    output.position = vec4f(gridPos, 0, 1);
+    output.position = vec4f(corner / uniforms.grid * 2.0 - 1.0, 0, 1);
     output.cell = cell;
     return output;
 }
 
 @fragment
 fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    let gx = u32(uniforms.grid.x);
+    let c = vec2f(input.cell);
 
-    // render camera
-    let coat = 2.f; // adjust as needed
-    let xbool = input.cell.x <= uniforms.camerapos.x + coat &&  input.cell.x >= uniforms.camerapos.x - coat;
-    let ybool = input.cell.y <= uniforms.camerapos.y + coat &&  input.cell.y >= uniforms.camerapos.y - coat;
-    if (xbool && ybool) { return vec4f(1,0,0, 1);} // camera is red
+    let coat = 2.f;
+    let xbool = c.x <= uniforms.camerapos.x + coat && c.x >= uniforms.camerapos.x - coat;
+    let ybool = c.y <= uniforms.camerapos.y + coat && c.y >= uniforms.camerapos.y - coat;
+    if (xbool && ybool) { return vec4f(1,0,0,1); }
 
-    // render solid landscape
-    let idx = u32(input.cell.x + input.cell.y * uniforms.grid.x);
+    let idx = input.cell.y * gx + input.cell.x;   // integer index, no f32 rounding
     let r = (1.f - solid[idx].y * 343.2 * 1.204) / (1.f + solid[idx].y * 343.2 * 1.204);
-    if (solid[idx].x != 0) {return vec4f(r,r,r, 1); } // color of landscape is what R is set to
+    if (solid[idx].x != 0) { return vec4f(r,r,r,1); }
 
-    let p = sqrt(abs(pressures[idx].z) / 100);
-
-    // Adjust this depending on the pressure range.
-
-    // Signed pressure mapped to [0, 1].
-    let v = p;
-
-    // Blue = negative pressure, red = positive pressure.
-    let color = vec3f(v, v, 0);
-
-    return vec4f(color, 1.0);
+    let p = abs(pressures[idx].z);
+    return vec4f(vec3f(p),1);   // swap in vec3f(p) when you want to see the field
 }

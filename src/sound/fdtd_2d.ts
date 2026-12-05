@@ -15,6 +15,9 @@ export class FDTD_2D extends FDTD {
     private maxsources: number; // max number of sound sources we can do
     private numsources: number = 0; // number of ound sources total
     private sources: ArrayBuffer; // list of a struct containing position, pressure, time, 4 bytes each (position.x, position.y, pressure, time (int)), to be copied into gpu buffer
+    private sourceWidth: number;
+    private sourceHeight: number;
+
     private sources_floatcast: Float32Array; // float cast of pospresstime to extract pressure data
     private sources_intcast: Int32Array;  // int cast of pospresstimeto extract positionxy, and time data
 
@@ -46,16 +49,15 @@ export class FDTD_2D extends FDTD {
 
     // workgroup stuff
     private readonly workGroupSize: number = 32;
-    private readonly injectGroupSize: number = 64;
+    private readonly injectGroupSize: number = 256;
 
     // end compute passes per interval so that device isn't lost
     private readonly stepsPerInterval: number = 256;
 
 
-
     constructor(
-        resx:number, resy:number,
-        dx: number= 0.1, dt: number= 0.00206, numiters: number = 1000, padding:number = 8, maxsrcs: number = 1024)
+        resx:number, resy:number, sourceDims: Vec3,
+        dx: number= 0.3, dt: number= 0.00206, numiters: number = 1000, padding:number = 8,  maxsrcs: number = 1024)
     {
         // regular constructor stuff
         super(dx, dt, numiters);
@@ -68,7 +70,9 @@ export class FDTD_2D extends FDTD {
         this.maxsources = maxsrcs;
         this.solid = new Float32Array(resx * resy * 2); // set to 0 for now
 
-        // this.audiohandler = new AudioHandler(this.dt, numiters);
+         // clamp between 1 and 100
+        this.sourceWidth = Math.ceil(Math.min(Math.max(sourceDims[0], 1), 100));
+        this.sourceHeight = Math.ceil(Math.min(Math.max(sourceDims[0], 1), 100));
 
         // 0. create buffers on cpu side
 
@@ -87,7 +91,7 @@ export class FDTD_2D extends FDTD {
         // device buffer creation
         this.dev_uniforms = device.createBuffer({
             label: "dev uniforms",
-            size: 32,
+            size: 40,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
 
@@ -223,7 +227,7 @@ export class FDTD_2D extends FDTD {
 
     override write_uniforms(): void {
 
-        const uniforms = new ArrayBuffer(32); // 8 elememts 4 bytes each
+        const uniforms = new ArrayBuffer(40); // 10 elememts 4 bytes each
         const uniforms_intcast = new Int32Array(uniforms);
         const uniforms_floatcast = new Float32Array(uniforms);
         const uniforms_uintcast = new Uint32Array(uniforms);
@@ -236,6 +240,8 @@ export class FDTD_2D extends FDTD {
         uniforms_floatcast[5] = FDTD.rho * FDTD.c ** 2 / this.dx;
         uniforms_uintcast[6] = this.numiters;
         uniforms_uintcast[7] = this.numsources;
+        uniforms_uintcast[8] = this.sourceWidth;
+        uniforms_uintcast[9] = this.sourceHeight;
 
         device.queue.writeBuffer(this.dev_uniforms, 0, uniforms);
     }
@@ -387,7 +393,6 @@ export class FDTD_2D extends FDTD {
             throw new Error(`inject_sound_at: exceeds maxSources (${this.maxsources})`);
         }
 
-
         for (let i = 0; i < n; i++)
         {
             const write_i = (this.numsources + i) * 4;
@@ -400,6 +405,8 @@ export class FDTD_2D extends FDTD {
             this.sources_intcast[write_i + 3] = times[i] / this.dt;
         }
         this.numsources += n;
+
+        // have source not be over 100 cells in height/width, and let it be no less than 1
 
         device.queue.writeBuffer(this.dev_sources,  0, this.sources, 0, this.numsources * 16);
     }

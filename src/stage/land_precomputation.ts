@@ -8,6 +8,9 @@ export class Land_Precomputation {
     private camera: Camera;
 
     static readonly textureRowSize = 2000;
+
+    static readonly sceneUnitsPerTexel = 1.0;
+    static readonly heightScale = 1.0;
     
     public reflection: number = 0.5; // used for sound sim, R = 0.5 is soft ground
 

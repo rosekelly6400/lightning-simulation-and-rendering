@@ -1,5 +1,8 @@
 import {Mat3Arg, mat3, vec3, Vec3} from "wgpu-matrix";
 import { assert } from "../utils/util";
+import { SIM_TO_METERS } from '../sound/units';
+
+ // THUNDER SOUND UNIT IS IN METERS
 export class ThunderSound {
     private n; // number of points in the positions, pressures, time buffer
     private positions: Float32Array; // size 3 * n, unit: meters. array of 3d positions world space
@@ -9,16 +12,8 @@ export class ThunderSound {
     private bboxmin: Vec3; // bbox min of lightning in world coords
     private bboxmax: Vec3; // bbox max
 
-    // FOR PLAYBACK
-    private recording!: Float32Array; // IDK if we need this, but keep around just in case
 
-  // READ: When a lightning bolt gets instantiated, the following two objects will get instanitated as well:
-  // ThunderSound
-  // ThunderSoundSolver2D
-  // The ThunderSoundSolver2D class requires a ThunderSound object to pass in, and will project the 3d world positions of the lightning (this.positions) onto its 2d slice. (You don't have to touch this, but just to give you context of what it does)
-  // We also need the bbox min and bbox max in order to determine how large to make the 2d grid slice.
-  // I'm also thinking after the ThunderSoundSolver2D gets done simulating, it writes the recording into this.recording, and we can therefore keep all the thundersound objects, then play it back during the caching real-time lightning/cloud sim, but haven't fully thought the details out for this. (You also don't have to touch this part either/worry about it either.)
-    constructor(worldpos_arr:Float32Array, pressures_arr: Float32Array, times_arr: Float32Array) {
+    constructor(worldpos_arr:Float32Array, pressures_arr: Float32Array) {
 
        assert(worldpos_arr.length% 3 == 0, "thundersound world positions input does not divide by 3");
 
@@ -27,7 +22,7 @@ export class ThunderSound {
         // list of the positions in 3d space, so like [0, 0,0, , .2, .1, .8, ,4., 1.2, 9.] this has 3 nodes for the bolt
         this.positions = worldpos_arr;
         this.pressures = pressures_arr;
-        this.time = times_arr;
+        this.time = new Float32Array(this.n);
 
         this.bboxmin = vec3.create(worldpos_arr[0], worldpos_arr[1], worldpos_arr[2]);
         this.bboxmax = vec3.create(worldpos_arr[0], worldpos_arr[1], worldpos_arr[2]);
@@ -41,9 +36,7 @@ export class ThunderSound {
         }
     }
 
-    static fromPointBuffer(data: ArrayBuffer, byteOffset: number, 
-        // appearAt: number,
-        revealDuration: number, maximumDepth: number): ThunderSound {
+    static fromPointBuffer(data: ArrayBuffer, byteOffset: number, unitsToMeters: number = SIM_TO_METERS): ThunderSound {
         // the GPU export stores a count, padding, then one vec4 per main channel point
         const pointCount = new Uint32Array(data, byteOffset, 1)[0];
         const gpuPoints = new Float32Array(data, byteOffset + 16, pointCount * 4);
@@ -52,28 +45,13 @@ export class ThunderSound {
         for (let point = 0; point < pointCount; point++) {
             const source = point * 4;
             const destination = point * 3;
-            worldPositions[destination] = gpuPoints[source];
-            worldPositions[destination + 1] = gpuPoints[source + 1];
-            worldPositions[destination + 2] = gpuPoints[source + 2];
+            worldPositions[destination] = gpuPoints[source] * unitsToMeters;
+            worldPositions[destination+1] = gpuPoints[source+1] * unitsToMeters;
+            worldPositions[destination+2] = gpuPoints[source+2] * unitsToMeters;
         }
 
-        const pressures = new Float32Array(pointCount).fill(100);
-        const thunder = new ThunderSound(worldPositions, pressures, new Float32Array(pointCount));
-
-        // TODO: bottom 10% will have 10x pressure. change to lightning bolt hitting the ground. May need to pass in the land formation as an arg. this is done in thundersoundsolver
-        const minY = thunder.boundsMin[1];
-        const height = thunder.boundsMax[1] - minY;
-        if (height > 0) {
-            const bottomLimit = minY + height * 0.1;
-            for (let point = 0; point < pointCount; point++) {
-                if (worldPositions[point * 3 + 1] <= bottomLimit) {
-                    pressures[point] *= 10;
-                }
-            }
-        }
-
-        // thunder.updateTimes(appearAt, revealDuration, maximumDepth);
-        thunder.updateTimes(revealDuration, maximumDepth);
+        const pressures = new Float32Array(pointCount).fill(-60000); // in pascals
+        const thunder = new ThunderSound(worldPositions, pressures);
 
         return thunder;
     }
@@ -82,6 +60,7 @@ export class ThunderSound {
     // for ur solver running one bolt at a time, subtract the bolt's start time and convert the resulting seconds to solver steps before injecting sound
     
     // updateTimes(appearAt: number, revealDuration: number, maximumDepth: number) 
+    //sorry i dont use this ever
     updateTimes(revealDuration: number, maximumDepth: number) {
         const secondsPerDepth = maximumDepth > 0 ? Math.max(0, revealDuration) / maximumDepth : 0;
         for (let point = 0; point < this.time.length; point++) {

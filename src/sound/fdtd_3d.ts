@@ -4,7 +4,7 @@ import {device} from "../renderer"
 import fdtd_3d from "../shaders/sound/fdtd_3d.cs.wgsl?raw";
 
 export class FDTD_3D extends FDTD {
-    // READ: currently doesn't have pml for sake of simplicity adn to have something, but will implement later. padding is reserved for it
+    // READ: WE ARE HIGHKEY NOT USING THIS ANYMORE AFTER EXPERIMENTING WHAT WAS FEASIBLE FOR OUR PROJECT SO THIS IS JUST A DUMP OF BLAH
 
     private dimx: number;
     private dimy: number;

@@ -29,8 +29,6 @@ export class soundRenderer extends renderer.Renderer {
         // this.fdtd = new FDTD_2D(sizex, sizey, 0.1, 0.00206, 5000); // one second for now
         this.fdtd = new FDTD_3D(3000, 3000, 10, 0.1, 0.00206, 5000);
 
-        this.audiohandler = new AudioHandler(this.fdtd.dtime, this.fdtd.numiterations);
-
         this.pane = renderer.createPane('Sound Renderer');
         this.pane.addInput(this.params, 'volume', {min: 0, max: 1});
         this.pane.addInput(this.params, 'distance', {min: 0, max: 5000});
@@ -98,21 +96,6 @@ export class soundRenderer extends renderer.Renderer {
         });
     }
 
-    // private async createThunder() {
-    //     await resumeAudio();
-
-    //     // read a wav file for now for audio effects
-    //     //const sound = await bufferFromWAV(new URL('../../media/thundersample.wav', import.meta.url).href);
-    //     const sound = await bufferFromWAV('/media/thundersample.wav');
-    //     const thundersound = new ThunderSound([sound, sound], this.params.distance, this.params.volume);
-    //    this.thundersoundlist.push(thundersound);
-    // }
-
-    private async updateSpeedofSound() {
-
-        // FDTD_2D.c = this.params.humidity; // figure it out
-        return;
-    }
 
     private async simulate() {
 

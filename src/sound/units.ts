@@ -1,0 +1,1 @@
+export const SIM_TO_METERS = 50;
