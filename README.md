@@ -31,7 +31,8 @@ TODO: put a gif or video the application
 5. [References](#5-references)
 
 ## 1. Overview
-TODO: put a description of our project here.
+This project explores real time WebGPU-accelerated lightning, cloud, and thunder simulation and rendering with procedural terrain. The editing phase and the cloud and lightning rendering run in real-time, while the thunder sound is baked into the simulation, and is played back during the animation phase with the clouds and lightning. 
+Storm simulation has potential uses in flight simulators and games; our project is a proof of concept for how lightning and thunder could be generated in interactive applications like these in a web browser. 
 
 ## 2. How to build and run
 
