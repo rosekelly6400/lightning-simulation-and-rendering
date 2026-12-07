@@ -187,7 +187,7 @@ We update the pressures $p$ and velocities $v$ at each time step. The pressures 
 - $\rho_0$ acoustic medium density (1.204 kg/m^3 for air)
 - $c_0$ speed of sound (343.2 m/s for air)
 -  $\Delta t$ timestep (seconds)
-- $ \tilde{\nabla} $ discrete gradient operator
+- * $ \tilde{\nabla} $ discrete gradient operator
 - $\beta$ - "blending factor" , 0 for air, 1 for solid
 
 We defer the reader to the paper (linked below in references) for further details regarding FDTD and sound simulation semantics.
