@@ -12,6 +12,7 @@
 
 ### Tested on
 - Google Chrome Version 155.0.8059.80 (Official Build) (arm64) on Apple M4 Max
+- Google Chrome Version 158.0.8127.108 (64-bit) on an HP HyperX OMEN MAX Gaming Laptop with an Intel Core Ultra 9 290HX Plus and NVIDIA GeForce RTX 5070 Ti Laptop GPU
 
 ## Contents
 1. [Overview](#1-overview)
