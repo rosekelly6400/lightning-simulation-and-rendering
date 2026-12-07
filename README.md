@@ -199,7 +199,7 @@ Here are the values we use as input to our grid, as well as other relevant featu
 - simulation timestep (dt)
   - dt is determined by the Courant-Friedrichs-Lewy (CFL) condition to ensure stability in our simulation, where
     $$
-    c\,\Delta t \le \frac{\Delta x}{\sqrt{\eta}}
+    `c\,\Delta t \le \frac{\Delta x}{\sqrt{\eta}}`
     $$ 
     $c$: speed of sound= 343.2 m/s, $\Delta t$: dt,  $\Delta x$: dx, $\eta$: number of dimensions (2 for 2D, 3 for 3D)
   - for our simulation, dt =  3.091* 10^-4 seconds for dx = 0.15 meters
