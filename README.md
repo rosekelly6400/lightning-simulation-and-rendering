@@ -12,6 +12,7 @@
 
 ### Tested on
 - Google Chrome Version 155.0.8059.80 (Official Build) (arm64) on Apple M4 Max
+- Google Chrome Version 158.0.8127.108 (64-bit) on an HP HyperX OMEN MAX Gaming Laptop with an Intel Core Ultra 9 290HX Plus and NVIDIA GeForce RTX 5070 Ti Laptop GPU
 
 ## Contents
 1. [Overview](#1-overview)
@@ -187,7 +188,7 @@ We update the pressures $p$ and velocities $v$ at each time step. The pressures 
 - $\rho_0$ acoustic medium density (1.204 kg/m^3 for air)
 - $c_0$ speed of sound (343.2 m/s for air)
 -  $\Delta t$ timestep (seconds)
-- $ \tilde{\nabla} $ discrete gradient operator
+- $`\tilde{\nabla}`$ discrete gradient operator
 - $\beta$ - "blending factor" , 0 for air, 1 for solid
 
 We defer the reader to the paper (linked below in references) for further details regarding FDTD and sound simulation semantics.
@@ -198,9 +199,7 @@ Here are the values we use as input to our grid, as well as other relevant featu
   - set to 0.15 meters, yields good results between 0.1 to 0.3 meters. Caveat is trading off resolution for time it takes to simulate everything (smaller/better resolution => longer to simulate + better quality in output sound, larger/worse res => shorter to simulate + worse quality in output sound)
 - simulation timestep (dt)
   - dt is determined by the Courant-Friedrichs-Lewy (CFL) condition to ensure stability in our simulation, where
-    $$
-    c\,\Delta t \le \frac{\Delta x}{\sqrt{\eta}}
-    $$ 
+    $`c\,\Delta t \le \frac{\Delta x}{\sqrt{\eta}}`$ 
     $c$: speed of sound= 343.2 m/s, $\Delta t$: dt,  $\Delta x$: dx, $\eta$: number of dimensions (2 for 2D, 3 for 3D)
   - for our simulation, dt =  3.091* 10^-4 seconds for dx = 0.15 meters
 - Number of iterations
