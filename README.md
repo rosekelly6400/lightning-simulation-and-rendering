@@ -130,16 +130,34 @@ We draw a gizmo at each endpoint of the selected bolt. The gizmo vertex shader e
 
 To render our clouds we implemented real time single scattering cached method following the method in the paper "Single-Scattering and Multi-Scattering in Real-time Volumetric Rendering of Clouds" (Bajkowski et al.). This method essentially consists of marching along a primary ray from the camera through the cloud and casting "shadow rays" at each step within the cloud to calculate the intensity of light from the light source at that point as shown in the diagram from the original paper above. 
 
-We implemented the caching aspect of the approach by precomputing the light contribution from shadow rays cast at points on a voxel grid and storing those values in a volume texture so they could be accessed when actually performing the cloud rendering. This signficantly improved our performance, although there is a small difference in the visual output of these two methods. You can notice that there is less detail in the approach using the interpolated volume texture values, but given the performance boost we found the level detail provided by the volume texture to still be satisfactory. Please see the section on the Light Volume Texture below for more details.
+To calculate the color for a given pixel we implemented the below equation from the paper.
+
+<img src="images/cxEquation.png" width="400" >
+
+- d_x : density of cloud at a given point
+- l_g : length of ray marching step
+- alpha_x : background occlusion factor of current fragment
+- c_xss : base color of cloud
+- i_xss : incoming light calculated from shadow ray
+
+To implement the caching aspect of the approach by precomputing the light contribution from shadow rays cast at points on a voxel grid and storing those values in a volume texture so they could be accessed when actually performing the cloud rendering. Specifically looking at the equations below for the incoming light from a shadow ray, we calculate t_xss at each grid point since this calculation does not require the direction of the ray coming from the camera. 
+
+<img src="images/ixssEquation.png" width="400" >
+
+The volume texture signficantly improved our performance, although there is a small difference in the visual output of these two methods. You can notice that there is less detail in the approach using the interpolated volume texture values, but given the performance boost we found the level detail provided by the volume texture to still be satisfactory. Please see the section on the Light Volume Texture below for more details.
 
 <img src="images/VolumeTexComparison.png" width="700" >
 
 
 #### Illuminating the Cloud from Lightning
 
-The above paper we used to implement single scattering assumes there is a single point light source (the sun) in the scene. In order to illuminate our clouds with the lightning as a light source we combined the single scattering implementation with the concept of treating the lightning as a series of point lights from the paper A Fast Rendering Method for Clouds Illuminated by Lightning Taking into Account Multiple Scattering (Dobashi et al.) We altered the single scattering cached method to work with this approach for the lightning by calculating the cloud color contribution for each light source and recomputing the cache (our light volume texture) each frame with updated light active light sources for that frame.
-
 <img src="images/CloudLightningIllumination.png" width="500" >
+
+The above paper we used to implement single scattering assumes there is a single point light source (the sun) in the scene. In order to illuminate our clouds with the lightning as a light source we combined the single scattering implementation with the concept of treating the lightning as a series of point lights from the paper A Fast Rendering Method for Clouds Illuminated by Lightning Taking into Account Multiple Scattering (Dobashi et al.) We altered the single scattering cached method to work with this approach for the lightning by calculating the cloud color contribution for each light source and recomputing the cache (our light volume texture) each frame with updated active light sources for that frame.
+
+<img src="images/LightningPointLightDiagram.png" width="250" >
+
+[image source: A Fast Rendering Method for Clouds Illuminated by Lightning Taking into Account Multiple Scattering (Dobashi et al.)]
 
 ### 3.3 Sound
 
