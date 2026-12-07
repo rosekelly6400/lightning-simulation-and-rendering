@@ -471,3 +471,14 @@ As expected, as the number of cells increases in our grid, the time to complete 
 ```typescript
 import triangleVertWGSL from './shaders/triangle.vert.wgsl';
 ```
+
+## Milestone Presentations
+[Pitch Deck](https://docs.google.com/presentation/d/1z63Aiqth9w3HjYu80xEeQNCAP_uNZiOzYXh20V2JsX8/edit)
+
+[Milestone 1](https://docs.google.com/presentation/d/12B1IZsNl3kTn_i0g4WiUMDlaErS8HOkkwJwEn2bmcS0/edit?ouid=108090094147708662807&usp=slides_home&ths=true)
+
+[Milestone 2](https://docs.google.com/presentation/d/1qWXmRZYC3U7r_pVt39lf2-ovD0hcPKAdDYDPv1-uAm4/edit?slide=id.h7e90734e9f8c9fdf_0_3#slide=id.h7e90734e9f8c9fdf_0_3)
+
+[Milestone 3](https://docs.google.com/presentation/d/1lf1e7f2gmZ_ziYzgOnh8cxAPRVkextteqFak7sDBHYM/edit?slide=id.h7e90734e9f8c9fdf_0_3#slide=id.h7e90734e9f8c9fdf_0_3)
+
+[Final Presentation](https://docs.google.com/presentation/u/0/d/1Ewx2xfBDi-OrNUvNkhtcGqheeZUNdCki/edit?usp=slides_home&ths=true&rtpof=true)
