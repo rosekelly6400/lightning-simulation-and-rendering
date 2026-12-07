@@ -13,6 +13,7 @@
 ### Tested on
 - Google Chrome Version 155.0.8059.80 (Official Build) (arm64) on Apple M4 Max
 - Google Chrome Version 158.0.8127.108 (64-bit) on an HP HyperX OMEN MAX Gaming Laptop with an Intel Core Ultra 9 290HX Plus and NVIDIA GeForce RTX 5070 Ti Laptop GPU
+- Google Chrome Version 158.0.8127.108 (64-bit) on Windows 11, i7-13700F @ 2.10 GHz 16GB, RTX 4060-Ti 8GB (PC)
 
 ## Contents
 1. [Overview](#1-overview)
@@ -320,6 +321,7 @@ We run a compute shader once to calculate a noise based height map which is then
 We also implemented gpu profiling for our shaders and added a tab to our tweakpane ui that tracks their performance as the program runs.
 
 ## 4. Performance details
+<img src="images/PerFrameProfiling.png" width="900" >
 
 ### 4.1 Lightning
 
