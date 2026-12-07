@@ -3,7 +3,7 @@
 
 [Link to Live Demo](https://rosekelly6400.github.io/lightning-simulation-and-rendering/)
 
-TODO: put a gif or video the application
+<img src="images/lightningCover.gif" width="500" >
 
 ## Authors:
 - Rebecca Feng | [LinkedIn](https://www.linkedin.com/in/beckyfeng0803/) | [Website](https://beckyfeng08.github.io) | [Github](https://github.com/beckyfeng08)
